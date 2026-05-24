@@ -1,44 +1,77 @@
 <scroll-view class="page" scroll-y type="list">
   <view class="hero">
-    <text class="eyebrow">Hello Cookbook</text>
-    <text class="title">家庭菜谱</text>
-    <text class="subtitle">一个用于后续测试的单页小程序。</text>
+    <view class="hero-row">
+      <text class="eyebrow">{{todayInfo.dateText}} · {{todayInfo.city}} · {{todayInfo.solarTerm}}</text>
+      <text class="city-badge">{{todayInfo.season}}</text>
+    </view>
+    <text class="title">今日菜谱推荐</text>
+    <text class="subtitle">{{todayInfo.recommendationNote}}</text>
+    <button class="plain-button" bindtap="generateRecommendationImage">生成今日推荐图片</button>
   </view>
 
-  <view class="recipe-list">
+  <scroll-view class="category-tabs" scroll-x type="list">
     <view
-      class="recipe-chip {{selectedRecipe.id === item.id ? 'recipe-chip-active' : ''}}"
-      wx:for="{{recipes}}"
-      wx:key="id"
-      data-id="{{item.id}}"
-      bindtap="selectRecipe"
+      class="category-tab {{item.active ? 'category-tab-active' : ''}}"
+      wx:for="{{categories}}"
+      wx:key="key"
+      data-key="{{item.key}}"
+      bindtap="switchCategory"
     >
-      <text class="recipe-chip-name">{{item.name}}</text>
-      <text class="recipe-chip-meta">{{item.time}} · {{item.tag}}</text>
+      {{item.name}}
+    </view>
+  </scroll-view>
+
+  <view class="section-panel">
+    <view class="section-heading">
+      <text class="section-title">{{activeCategory.name}}</text>
+      <text class="section-subtitle">{{activeCategory.description}}</text>
+    </view>
+
+    <view class="dish-card" wx:for="{{activeCategory.items}}" wx:key="id">
+      <view class="dish-main">
+        <view class="dish-title-row">
+          <text class="dish-name">{{item.name}}</text>
+          <text class="dish-meta">{{item.cookTime}} · {{item.difficulty}}</text>
+        </view>
+        <text class="dish-summary">{{item.summary}}</text>
+        <text class="dish-reason">{{item.reason}}</text>
+        <text class="dish-ingredients">食材：{{item.ingredientsText}}</text>
+      </view>
+      <button
+        class="dish-button {{item.selected ? 'dish-button-selected' : ''}}"
+        data-id="{{item.id}}"
+        bindtap="toggleDish"
+      >
+        {{item.selected ? '已选' : '加入'}}
+      </button>
     </view>
   </view>
 
-  <view class="detail">
-    <view class="detail-header">
-      <text class="detail-name">{{selectedRecipe.name}}</text>
-      <text class="detail-time">{{selectedRecipe.time}}</text>
-    </view>
-    <text class="detail-summary">{{selectedRecipe.summary}}</text>
-
-    <view class="section">
-      <text class="section-title">食材</text>
-      <view class="line" wx:for="{{selectedRecipe.ingredients}}" wx:key="*this">
-        <text class="dot"></text>
-        <text>{{item}}</text>
+  <view class="cart-panel">
+    <view class="cart-header">
+      <view>
+        <text class="section-title">今日菜单</text>
+        <text class="section-subtitle">已选择 {{selectedCount}} 道菜</text>
       </view>
+      <button class="link-button" wx:if="{{selectedCount > 0}}" bindtap="clearMenu">清空</button>
     </view>
 
-    <view class="section">
-      <text class="section-title">步骤</text>
-      <view class="step" wx:for="{{selectedRecipe.steps}}" wx:key="*this">
-        <text class="step-index">{{index + 1}}</text>
-        <text class="step-text">{{item}}</text>
+    <view class="empty-cart" wx:if="{{selectedCount === 0}}">
+      从上面的推荐里选几道菜，这里会形成今天的菜单。
+    </view>
+
+    <view wx:else>
+      <view class="selected-dish" wx:for="{{selectedDishes}}" wx:key="id">
+        <view>
+          <text class="selected-name">{{item.name}}</text>
+          <text class="selected-meta">{{item.categoryName}} · {{item.ingredientsText}}</text>
+        </view>
+        <button class="remove-button" data-id="{{item.id}}" bindtap="removeDish">删除</button>
       </view>
+      <button class="primary-button" bindtap="generateMenuImage">生成菜单图片</button>
+      <text class="image-hint" wx:if="{{generatedImagePath}}">图片已生成，可在预览页保存或转发。</text>
     </view>
   </view>
 </scroll-view>
+
+<canvas canvas-id="posterCanvas" class="poster-canvas"></canvas>
