@@ -1,0 +1,155 @@
+.page {
+  min-height: 100vh;
+  box-sizing: border-box;
+  padding: 40rpx 32rpx 56rpx;
+}
+
+.hero {
+  display: flex;
+  flex-direction: column;
+  gap: 12rpx;
+  margin-bottom: 32rpx;
+}
+
+.eyebrow {
+  color: #7a5c34;
+  font-size: 24rpx;
+  font-weight: 600;
+}
+
+.title {
+  color: #1f2a2e;
+  font-size: 48rpx;
+  font-weight: 700;
+}
+
+.subtitle {
+  color: #69777d;
+  font-size: 28rpx;
+}
+
+.recipe-list {
+  display: flex;
+  flex-direction: column;
+  gap: 18rpx;
+  margin-bottom: 28rpx;
+}
+
+.recipe-chip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 96rpx;
+  padding: 0 24rpx;
+  border: 2rpx solid #e1d6c7;
+  border-radius: 8rpx;
+  background: #fffaf2;
+  box-sizing: border-box;
+}
+
+.recipe-chip-active {
+  border-color: #d46b35;
+  background: #fff4e5;
+}
+
+.recipe-chip-name {
+  color: #263238;
+  font-size: 30rpx;
+  font-weight: 600;
+}
+
+.recipe-chip-meta {
+  color: #7a6a58;
+  font-size: 24rpx;
+}
+
+.detail {
+  padding: 28rpx;
+  border-radius: 8rpx;
+  background: #ffffff;
+  box-shadow: 0 8rpx 28rpx rgba(72, 47, 24, 0.08);
+}
+
+.detail-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20rpx;
+  margin-bottom: 16rpx;
+}
+
+.detail-name {
+  color: #1f2a2e;
+  font-size: 38rpx;
+  font-weight: 700;
+}
+
+.detail-time {
+  flex-shrink: 0;
+  color: #d46b35;
+  font-size: 24rpx;
+  font-weight: 600;
+}
+
+.detail-summary {
+  display: block;
+  margin-bottom: 28rpx;
+  color: #5d686d;
+  font-size: 28rpx;
+  line-height: 1.6;
+}
+
+.section {
+  margin-top: 28rpx;
+}
+
+.section-title {
+  display: block;
+  margin-bottom: 16rpx;
+  color: #1f2a2e;
+  font-size: 30rpx;
+  font-weight: 700;
+}
+
+.line {
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
+  min-height: 44rpx;
+  color: #3f4d52;
+  font-size: 28rpx;
+}
+
+.dot {
+  width: 10rpx;
+  height: 10rpx;
+  border-radius: 50%;
+  background: #d46b35;
+}
+
+.step {
+  display: flex;
+  gap: 16rpx;
+  margin-bottom: 18rpx;
+  color: #3f4d52;
+  font-size: 28rpx;
+  line-height: 1.5;
+}
+
+.step-index {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 40rpx;
+  height: 40rpx;
+  border-radius: 50%;
+  background: #263238;
+  color: #ffffff;
+  font-size: 22rpx;
+  font-weight: 700;
+}
+
+.step-text {
+  flex: 1;
+}
