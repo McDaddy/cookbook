@@ -6,46 +6,62 @@
     </view>
     <text class="title">今日菜谱推荐</text>
     <text class="subtitle">{{todayInfo.recommendationNote}}</text>
-    <button class="plain-button" bindtap="generateRecommendationImage">生成今日推荐图片</button>
+    <text class="updated-text" wx:if="{{lastUpdatedText}}">{{lastUpdatedText}}</text>
+    <view class="hero-actions">
+      <button class="plain-button" disabled="{{isLoading || categories.length === 0}}" bindtap="generateRecommendationImage">生成今日推荐图片</button>
+      <button class="plain-button refresh-button" loading="{{isLoading}}" bindtap="refreshRecommendations">重新生成</button>
+    </view>
   </view>
 
-  <scroll-view class="category-tabs" scroll-x type="list">
-    <view
-      class="category-tab {{item.active ? 'category-tab-active' : ''}}"
-      wx:for="{{categories}}"
-      wx:key="key"
-      data-key="{{item.key}}"
-      bindtap="switchCategory"
-    >
-      {{item.name}}
-    </view>
-  </scroll-view>
+  <view class="error-panel" wx:if="{{errorMessage}}">
+    <text class="error-text">{{errorMessage}}</text>
+    <button class="link-button" loading="{{isLoading}}" bindtap="retryLoad">重试</button>
+  </view>
 
-  <view class="section-panel">
-    <view class="section-heading">
-      <text class="section-title">{{activeCategory.name}}</text>
-      <text class="section-subtitle">{{activeCategory.description}}</text>
-    </view>
+  <view class="state-panel" wx:if="{{isLoading && categories.length === 0}}">
+    <text class="state-title">正在生成今天的菜谱</text>
+    <text class="state-subtitle">会结合杭州、日期和节气生成主荤、素菜、汤品。</text>
+  </view>
 
-    <view class="dish-card" wx:for="{{activeCategory.items}}" wx:key="id">
-      <view class="dish-main">
-        <view class="dish-title-row">
-          <text class="dish-name">{{item.name}}</text>
-          <text class="dish-meta">{{item.cookTime}} · {{item.difficulty}}</text>
-        </view>
-        <text class="dish-summary">{{item.summary}}</text>
-        <text class="dish-reason">{{item.reason}}</text>
-        <text class="dish-ingredients">食材：{{item.ingredientsText}}</text>
-      </view>
-      <button
-        class="dish-button {{item.selected ? 'dish-button-selected' : ''}}"
-        data-id="{{item.id}}"
-        bindtap="toggleDish"
+  <block wx:if="{{categories.length > 0}}">
+    <scroll-view class="category-tabs" scroll-x type="list">
+      <view
+        class="category-tab {{item.active ? 'category-tab-active' : ''}}"
+        wx:for="{{categories}}"
+        wx:key="key"
+        data-key="{{item.key}}"
+        bindtap="switchCategory"
       >
-        {{item.selected ? '已选' : '加入'}}
-      </button>
+        {{item.name}}
+      </view>
+    </scroll-view>
+
+    <view class="section-panel">
+      <view class="section-heading">
+        <text class="section-title">{{activeCategory.name}}</text>
+        <text class="section-subtitle">{{activeCategory.description}}</text>
+      </view>
+
+      <view class="dish-card" wx:for="{{activeCategory.items}}" wx:key="id">
+        <view class="dish-main">
+          <view class="dish-title-row">
+            <text class="dish-name">{{item.name}}</text>
+            <text class="dish-meta">{{item.cookTime}} · {{item.difficulty}}</text>
+          </view>
+          <text class="dish-summary">{{item.summary}}</text>
+          <text class="dish-reason">{{item.reason}}</text>
+          <text class="dish-ingredients">食材：{{item.ingredientsText}}</text>
+        </view>
+        <button
+          class="dish-button {{item.selected ? 'dish-button-selected' : ''}}"
+          data-id="{{item.id}}"
+          bindtap="toggleDish"
+        >
+          {{item.selected ? '已选' : '加入'}}
+        </button>
+      </view>
     </view>
-  </view>
+  </block>
 
   <view class="cart-panel">
     <view class="cart-header">

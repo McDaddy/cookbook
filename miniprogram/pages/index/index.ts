@@ -1,3 +1,5 @@
+import { API_BASE_URL, DEFAULT_CITY } from '../../config'
+
 type Dish = {
   id: string
   name: string
@@ -27,76 +29,121 @@ type TodayInfo = {
   recommendationNote: string
 }
 
-const rawCategories = [
-  {
-    key: 'meat',
-    name: '主荤',
-    description: '下饭、补充蛋白质，优先考虑家常做法。',
-    dishes: [
-      ['番茄牛腩', '酸甜开胃，适合初夏晚餐。', '番茄、牛腩、土豆', '60分钟', '中等'],
-      ['可乐鸡翅', '接受度高，家里有孩子也容易喜欢。', '鸡翅、可乐、姜片', '35分钟', '简单'],
-      ['青椒炒肉丝', '快手下饭，适合工作日。', '猪里脊、青椒、蒜', '20分钟', '简单'],
-      ['红烧排骨', '香味足，适合周末多做一点。', '排骨、冰糖、八角', '50分钟', '中等'],
-      ['香煎带鱼', '外酥里嫩，配粥配饭都合适。', '带鱼、姜、料酒', '30分钟', '中等'],
-      ['葱油鸡腿', '清爽不腻，适合温热天气。', '鸡腿、葱、姜', '40分钟', '中等'],
-      ['土豆炖牛肉', '饱腹感强，适合当主菜。', '牛肉、土豆、胡萝卜', '70分钟', '中等'],
-      ['梅菜扣肉', '咸香浓郁，适合提前准备。', '五花肉、梅干菜', '90分钟', '偏难'],
-      ['虾仁滑蛋', '口感柔和，做起来很快。', '虾仁、鸡蛋、葱', '15分钟', '简单'],
-      ['糖醋里脊', '酸甜口味，适合作为改善餐。', '里脊肉、番茄酱、淀粉', '35分钟', '中等'],
-      ['黑椒牛柳', '香气明显，适合配青菜。', '牛里脊、洋葱、黑椒', '25分钟', '中等']
-    ]
-  },
-  {
-    key: 'vegetable',
-    name: '素菜',
-    description: '清爽、应季、好采购，用来平衡一餐。',
-    dishes: [
-      ['蒜蓉空心菜', '杭州初夏常见，清爽快手。', '空心菜、蒜、盐', '10分钟', '简单'],
-      ['清炒西兰花', '颜色好看，搭配肉菜很稳。', '西兰花、蒜、胡萝卜', '15分钟', '简单'],
-      ['蚝油生菜', '轻油快炒，入口脆嫩。', '生菜、蚝油、蒜', '8分钟', '简单'],
-      ['醋溜土豆丝', '酸香开胃，成本低。', '土豆、青椒、醋', '15分钟', '简单'],
-      ['番茄炒花菜', '酸甜口，适合不想吃太重时。', '花菜、番茄、葱', '20分钟', '简单'],
-      ['香菇青菜', '家常搭配，香气温和。', '青菜、香菇、蒜', '15分钟', '简单'],
-      ['干煸四季豆', '口味更足，适合配米饭。', '四季豆、蒜末、干辣椒', '25分钟', '中等'],
-      ['凉拌黄瓜', '适合热天，准备很快。', '黄瓜、蒜、香醋', '10分钟', '简单'],
-      ['荷塘小炒', '颜色丰富，口感清脆。', '藕片、荷兰豆、木耳', '20分钟', '中等'],
-      ['手撕包菜', '锅气足，适合家常晚餐。', '包菜、蒜、干辣椒', '12分钟', '简单'],
-      ['葱油蚕豆', '应季感明显，适合春夏交界。', '蚕豆、葱、盐', '15分钟', '简单']
-    ]
-  },
-  {
-    key: 'soup',
-    name: '汤品',
-    description: '让菜单更完整，优先选清淡好喝的汤。',
-    dishes: [
-      ['紫菜蛋花汤', '十分钟能完成，适合日常。', '紫菜、鸡蛋、葱花', '10分钟', '简单'],
-      ['番茄豆腐汤', '酸甜清爽，搭配肉菜很合适。', '番茄、豆腐、鸡蛋', '15分钟', '简单'],
-      ['冬瓜排骨汤', '清淡不腻，适合初夏。', '冬瓜、排骨、姜', '60分钟', '中等'],
-      ['丝瓜鸡蛋汤', '应季、鲜甜、很家常。', '丝瓜、鸡蛋、葱', '15分钟', '简单'],
-      ['菌菇豆腐汤', '鲜味足，不需要复杂调味。', '蘑菇、豆腐、香菜', '20分钟', '简单'],
-      ['玉米胡萝卜汤', '甜口温和，老人孩子都适合。', '玉米、胡萝卜、排骨', '70分钟', '中等'],
-      ['裙带菜虾皮汤', '鲜味明显，做法轻便。', '裙带菜、虾皮、豆腐', '12分钟', '简单'],
-      ['萝卜牛腩汤', '汤味浓一些，适合周末。', '白萝卜、牛腩、姜', '80分钟', '中等'],
-      ['山药鸡汤', '温和滋补，适合家庭聚餐。', '山药、鸡块、枸杞', '70分钟', '中等'],
-      ['酸辣汤', '开胃醒口，适合没胃口时。', '豆腐、木耳、鸡蛋', '20分钟', '中等'],
-      ['青菜豆腐汤', '非常清淡，适合搭配重口主菜。', '青菜、豆腐、盐', '10分钟', '简单']
-    ]
-  }
-]
+type ApiDish = {
+  id?: string
+  name?: string
+  summary?: string
+  reason?: string
+  ingredientsText?: string
+  cookTime?: string
+  difficulty?: string
+}
 
-const todayInfo = buildTodayInfo()
-const categories = buildCategories()
+type ApiCategory = {
+  key?: string
+  name?: string
+  description?: string
+  items?: ApiDish[]
+}
+
+type DailyMenuResponse = {
+  date?: string
+  dateText?: string
+  city?: string
+  season?: string
+  solarTerm?: string
+  recommendationNote?: string
+  categories?: ApiCategory[]
+  error?: string
+  message?: string
+}
+
+const initialTodayInfo = buildTodayInfo()
 
 Component({
   data: {
-    todayInfo,
-    categories,
-    activeCategory: categories[0],
+    todayInfo: initialTodayInfo,
+    categories: [] as Category[],
+    activeCategory: null as Category | null,
     selectedDishes: [] as Dish[],
     selectedCount: 0,
-    generatedImagePath: ''
+    generatedImagePath: '',
+    isLoading: false,
+    errorMessage: '',
+    lastUpdatedText: ''
   },
+
+  lifetimes: {
+    attached() {
+      this.loadDailyMenu(false)
+    }
+  },
+
   methods: {
+    loadDailyMenu(refresh: boolean) {
+      if (!API_BASE_URL) {
+        this.setData({ errorMessage: '请先配置后端接口地址' })
+        return
+      }
+
+      this.setData({
+        isLoading: true,
+        errorMessage: '',
+        generatedImagePath: ''
+      })
+
+      wx.request<DailyMenuResponse>({
+        url: buildDailyMenuUrl(refresh),
+        method: 'GET',
+        timeout: 70000,
+        success: (response) => {
+          if (response.statusCode < 200 || response.statusCode >= 300) {
+            const message = response.data && response.data.message
+            this.handleLoadError(message || `后端请求失败：${response.statusCode}`)
+            return
+          }
+
+          const data = response.data
+          if (!data || data.error) {
+            this.handleLoadError(data && data.message ? data.message : '后端没有返回可用菜谱')
+            return
+          }
+
+          const nextCategories = buildCategoriesFromApi(data)
+          if (nextCategories.length === 0) {
+            this.handleLoadError('后端返回的菜谱为空')
+            return
+          }
+
+          this.setData({
+            todayInfo: buildTodayInfoFromApi(data),
+            categories: nextCategories,
+            activeCategory: nextCategories[0],
+            selectedDishes: [],
+            selectedCount: 0,
+            generatedImagePath: '',
+            lastUpdatedText: buildUpdatedText()
+          })
+        },
+        fail: (error: any) => {
+          const detail = error && error.errMsg ? `：${error.errMsg}` : ''
+
+          this.handleLoadError(`无法连接后端服务${detail}`)
+        },
+        complete: () => {
+          this.setData({ isLoading: false })
+        }
+      })
+    },
+
+    retryLoad() {
+      this.loadDailyMenu(false)
+    },
+
+    refreshRecommendations() {
+      this.loadDailyMenu(true)
+    },
+
     switchCategory(event: any) {
       const categoryKey = event.currentTarget.dataset.key
       const nextCategories = this.data.categories.map((category: Category) => ({
@@ -147,7 +194,17 @@ Component({
     },
 
     generateRecommendationImage() {
+      if (this.data.categories.length === 0) {
+        wx.showToast({ title: '菜谱加载后再生成', icon: 'none' })
+        return
+      }
+
       this.drawPoster('recommendations')
+    },
+
+    handleLoadError(message: string) {
+      this.setData({ errorMessage: message })
+      wx.showToast({ title: message, icon: 'none' })
     },
 
     updateSelection(nextCategories: Category[]) {
@@ -227,25 +284,61 @@ Component({
   },
 })
 
-function buildCategories(): Category[] {
-  return rawCategories.map((category, categoryIndex) => ({
-    key: category.key,
-    name: category.name,
-    description: category.description,
-    active: categoryIndex === 0,
-    items: category.dishes.map((dish, dishIndex) => ({
-      id: `${category.key}-${dishIndex + 1}`,
-      name: dish[0],
-      categoryKey: category.key,
-      categoryName: category.name,
-      summary: dish[1],
-      reason: `${todayInfo.season}推荐：${dish[1]}`,
-      ingredientsText: dish[2],
-      cookTime: dish[3],
-      difficulty: dish[4],
-      selected: false
-    }))
-  }))
+function buildDailyMenuUrl(refresh: boolean): string {
+  const baseUrl = API_BASE_URL.replace(/\/+$/, '')
+  const refreshParam = refresh ? '&refresh=1' : ''
+
+  return `${baseUrl}/api/daily-menu?city=${encodeURIComponent(DEFAULT_CITY)}${refreshParam}`
+}
+
+function buildCategoriesFromApi(response: DailyMenuResponse): Category[] {
+  if (!Array.isArray(response.categories)) {
+    return []
+  }
+
+  return response.categories.map((category, categoryIndex) => {
+    const key = normalizeText(category.key, `category-${categoryIndex + 1}`)
+    const name = normalizeText(category.name, key)
+    const items = Array.isArray(category.items) ? category.items : []
+
+    return {
+      key,
+      name,
+      description: normalizeText(category.description, `${name}推荐`),
+      active: categoryIndex === 0,
+      items: items.map((dish, dishIndex) => ({
+        id: normalizeText(dish.id, `${key}-${dishIndex + 1}`),
+        name: normalizeText(dish.name, `推荐菜${dishIndex + 1}`),
+        categoryKey: key,
+        categoryName: name,
+        summary: normalizeText(dish.summary, '家常推荐菜'),
+        reason: normalizeText(dish.reason, '结合今天的季节和家庭口味推荐。'),
+        ingredientsText: normalizeText(dish.ingredientsText, '按需采购'),
+        cookTime: normalizeText(dish.cookTime, '约30分钟'),
+        difficulty: normalizeText(dish.difficulty, '中等'),
+        selected: false
+      }))
+    }
+  }).filter((category) => category.items.length > 0)
+}
+
+function buildTodayInfoFromApi(response: DailyMenuResponse): TodayInfo {
+  return {
+    dateText: normalizeText(response.dateText, formatDateText(response.date)),
+    city: normalizeText(response.city, DEFAULT_CITY),
+    season: normalizeText(response.season, initialTodayInfo.season),
+    solarTerm: normalizeText(response.solarTerm, initialTodayInfo.solarTerm),
+    recommendationNote: normalizeText(
+      response.recommendationNote,
+      '结合杭州家常口味、当前季节和日常采购便利性，今天优先推荐清爽、下饭、容易复刻的菜。'
+    )
+  }
+}
+
+function normalizeText(value: string | undefined, fallback: string): string {
+  const text = value ? value.trim() : ''
+
+  return text || fallback
 }
 
 function buildTodayInfo(): TodayInfo {
@@ -256,11 +349,33 @@ function buildTodayInfo(): TodayInfo {
 
   return {
     dateText: `${month}月${date}日 ${weekdays[now.getDay()]}`,
-    city: '杭州',
+    city: DEFAULT_CITY,
     season: getSeason(month),
     solarTerm: getSolarTerm(month, date),
     recommendationNote: '结合杭州家常口味、当前季节和日常采购便利性，今天优先推荐清爽、下饭、容易复刻的菜。'
   }
+}
+
+function formatDateText(dateValue: string | undefined): string {
+  if (!dateValue) return initialTodayInfo.dateText
+
+  const parts = dateValue.split('-')
+  if (parts.length !== 3) return initialTodayInfo.dateText
+
+  const month = Number(parts[1])
+  const date = Number(parts[2])
+
+  if (!Number.isFinite(month) || !Number.isFinite(date)) return initialTodayInfo.dateText
+
+  return `${month}月${date}日`
+}
+
+function buildUpdatedText(): string {
+  const now = new Date()
+  const hour = String(now.getHours()).padStart(2, '0')
+  const minute = String(now.getMinutes()).padStart(2, '0')
+
+  return `${hour}:${minute} 更新`
 }
 
 function getSeason(month: number): string {
