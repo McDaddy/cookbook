@@ -3,6 +3,13 @@ export type AppConfig = {
   arkModel: string
   arkBaseUrl: string
   arkTimeoutMs: number
+  seedreamModel: string
+  seedreamBaseUrl: string
+  seedreamSize: string
+  seedreamTimeoutMs: number
+  dataDir: string
+  imageConcurrency: number
+  publicBaseUrl: string
   corsOrigin: string
 }
 
@@ -23,6 +30,8 @@ export type Dish = {
   ingredientsText: string
   cookTime: string
   difficulty: '简单' | '中等' | '偏难'
+  imageUrl?: string
+  imagePrompt?: string
 }
 
 export type Category = {
@@ -37,7 +46,7 @@ export type DailyMenu = TodayInfo & {
 }
 
 export type DailyMenuResponse = DailyMenu & {
-  source: 'llm' | 'cache'
+  source: 'llm' | 'cache' | 'snapshot'
   generatedAt: string
 }
 

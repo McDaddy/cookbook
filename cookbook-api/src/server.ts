@@ -1,7 +1,8 @@
 import * as http from 'node:http'
 import { getConfig } from './config'
 import { getDailyMenu } from './menu-service'
-import type { AppConfig, ServiceError } from './types'
+import { readImageAsset } from './storage'
+import type { AppConfig, DailyMenuResponse, Dish, ServiceError } from './types'
 
 type JsonBody = Record<string, unknown>
 
@@ -44,7 +45,28 @@ async function routeRequest(req: http.IncomingMessage, res: http.ServerResponse,
       config
     })
 
-    sendJson(res, 200, menu as unknown as JsonBody, config)
+    sendJson(res, 200, withPublicImageUrls(menu, getPublicBaseUrl(req, config)) as unknown as JsonBody, config)
+    return
+  }
+
+  if (req.method === 'GET' && url.pathname.startsWith('/assets/images/')) {
+    const asset = readImageAsset(config.dataDir, url.pathname)
+
+    if (!asset) {
+      sendJson(res, 404, {
+        error: 'not_found',
+        message: '图片不存在'
+      }, config)
+      return
+    }
+
+    res.writeHead(200, {
+      ...corsHeaders(config),
+      'content-type': asset.contentType,
+      'content-length': asset.data.length,
+      'cache-control': 'public, max-age=31536000, immutable'
+    })
+    res.end(asset.data)
     return
   }
 
@@ -52,6 +74,33 @@ async function routeRequest(req: http.IncomingMessage, res: http.ServerResponse,
     error: 'not_found',
     message: '接口不存在'
   }, config)
+}
+
+function withPublicImageUrls(menu: DailyMenuResponse, publicBaseUrl: string): DailyMenuResponse {
+  return {
+    ...menu,
+    categories: menu.categories.map((category) => ({
+      ...category,
+      items: category.items.map((dish) => withPublicDishImageUrl(dish, publicBaseUrl))
+    }))
+  }
+}
+
+function withPublicDishImageUrl(dish: Dish, publicBaseUrl: string): Dish {
+  if (!dish.imageUrl || !dish.imageUrl.startsWith('/')) return dish
+
+  return {
+    ...dish,
+    imageUrl: `${publicBaseUrl}${dish.imageUrl}`
+  }
+}
+
+function getPublicBaseUrl(req: http.IncomingMessage, config: AppConfig): string {
+  if (config.publicBaseUrl) return config.publicBaseUrl
+
+  const host = Array.isArray(req.headers.host) ? req.headers.host[0] : req.headers.host
+
+  return host ? `http://${host}` : ''
 }
 
 function sendJson(res: http.ServerResponse, statusCode: number, body: JsonBody, config: AppConfig): void {

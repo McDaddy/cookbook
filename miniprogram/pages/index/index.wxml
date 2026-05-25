@@ -43,6 +43,18 @@
       </view>
 
       <view class="dish-card" wx:for="{{activeCategory.items}}" wx:key="id">
+        <view class="dish-cover">
+          <image
+            wx:if="{{item.imageUrl}}"
+            class="dish-image"
+            src="{{item.imageUrl}}"
+            mode="aspectFill"
+          />
+          <view wx:else class="dish-visual {{item.visualClass}}">
+            <text class="dish-visual-name">{{item.visualText}}</text>
+            <text class="dish-visual-category">{{item.categoryName}}</text>
+          </view>
+        </view>
         <view class="dish-main">
           <view class="dish-title-row">
             <text class="dish-name">{{item.name}}</text>

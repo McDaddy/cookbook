@@ -10,6 +10,10 @@ type Dish = {
   ingredientsText: string
   cookTime: string
   difficulty: string
+  imageUrl: string
+  imagePrompt: string
+  visualText: string
+  visualClass: string
   selected: boolean
 }
 
@@ -37,6 +41,8 @@ type ApiDish = {
   ingredientsText?: string
   cookTime?: string
   difficulty?: string
+  imageUrl?: string
+  imagePrompt?: string
 }
 
 type ApiCategory = {
@@ -316,6 +322,10 @@ function buildCategoriesFromApi(response: DailyMenuResponse): Category[] {
         ingredientsText: normalizeText(dish.ingredientsText, '按需采购'),
         cookTime: normalizeText(dish.cookTime, '约30分钟'),
         difficulty: normalizeText(dish.difficulty, '中等'),
+        imageUrl: normalizeText(dish.imageUrl, ''),
+        imagePrompt: normalizeText(dish.imagePrompt, buildImagePrompt(dish.name, name)),
+        visualText: buildVisualText(dish.name),
+        visualClass: buildVisualClass(key),
         selected: false
       }))
     }
@@ -339,6 +349,26 @@ function normalizeText(value: string | undefined, fallback: string): string {
   const text = value ? value.trim() : ''
 
   return text || fallback
+}
+
+function buildVisualText(name: string | undefined): string {
+  const text = normalizeText(name, '菜品')
+
+  return text.length > 3 ? text.slice(0, 3) : text
+}
+
+function buildVisualClass(categoryKey: string): string {
+  if (categoryKey === 'meat') return 'dish-visual-meat'
+  if (categoryKey === 'vegetable') return 'dish-visual-vegetable'
+  if (categoryKey === 'soup') return 'dish-visual-soup'
+
+  return 'dish-visual-default'
+}
+
+function buildImagePrompt(name: string | undefined, categoryName: string): string {
+  const dishName = normalizeText(name, '家常菜')
+
+  return `一张适合家庭菜谱小程序列表展示的${categoryName}菜品照片：${dishName}，自然光，干净餐桌，真实家常风格`
 }
 
 function buildTodayInfo(): TodayInfo {

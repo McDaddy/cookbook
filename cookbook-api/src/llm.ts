@@ -86,6 +86,7 @@ function buildPrompt(todayInfo: TodayInfo): string {
     '- 避免重复菜名。',
     '- cookTime 使用类似 “20分钟” 的中文短文本。',
     '- difficulty 只能是 “简单”、“中等”、“偏难”。',
+    '- imagePrompt 用一句中文描述适合图片生成模型的家常菜照片画面，不要超过 40 个字。',
     '',
     '严格输出下面 JSON 结构：',
     JSON.stringify({
@@ -107,7 +108,8 @@ function buildPrompt(todayInfo: TodayInfo): string {
               reason: '结合季节和杭州家常口味推荐。',
               ingredientsText: '番茄、牛腩、土豆',
               cookTime: '60分钟',
-              difficulty: '中等'
+              difficulty: '中等',
+              imagePrompt: '自然光下的一盘番茄牛腩家常菜照片'
             }
           ]
         }

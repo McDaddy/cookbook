@@ -185,10 +185,10 @@
 
 .dish-card {
   display: flex;
-  align-items: center;
+  align-items: stretch;
   justify-content: space-between;
   gap: 18rpx;
-  min-height: 190rpx;
+  min-height: 212rpx;
   padding: 22rpx 0;
   border-bottom: 2rpx solid #f0e8dd;
   box-sizing: border-box;
@@ -196,6 +196,62 @@
 
 .dish-card:last-child {
   border-bottom: 0;
+}
+
+.dish-cover {
+  flex-shrink: 0;
+  width: 156rpx;
+  height: 156rpx;
+  overflow: hidden;
+  border-radius: 8rpx;
+  background: #f5efe6;
+}
+
+.dish-image,
+.dish-visual {
+  width: 156rpx;
+  height: 156rpx;
+}
+
+.dish-visual {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8rpx;
+  box-sizing: border-box;
+  padding: 18rpx;
+  border: 2rpx solid rgba(255, 255, 255, 0.52);
+}
+
+.dish-visual-meat {
+  background: linear-gradient(145deg, #f2b084 0%, #c85134 100%);
+}
+
+.dish-visual-vegetable {
+  background: linear-gradient(145deg, #b6d78c 0%, #3f8c63 100%);
+}
+
+.dish-visual-soup {
+  background: linear-gradient(145deg, #f0c56d 0%, #d97d46 100%);
+}
+
+.dish-visual-default {
+  background: linear-gradient(145deg, #d7c2a2 0%, #8f7454 100%);
+}
+
+.dish-visual-name {
+  color: #ffffff;
+  font-size: 34rpx;
+  font-weight: 700;
+  line-height: 1.1;
+  text-align: center;
+}
+
+.dish-visual-category {
+  color: rgba(255, 255, 255, 0.88);
+  font-size: 21rpx;
+  font-weight: 600;
 }
 
 .dish-main {

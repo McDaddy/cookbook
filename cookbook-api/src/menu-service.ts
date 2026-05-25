@@ -1,5 +1,6 @@
 import { buildTodayInfo } from './date'
 import * as llm from './llm'
+import { readDailyMenuSnapshot } from './storage'
 import type { AppConfig, Category, DailyMenu, DailyMenuResponse, Dish, ServiceError, TodayInfo } from './types'
 
 type DailyMenuOptions = {
@@ -12,23 +13,29 @@ type DailyMenuOptions = {
 
 type UnknownRecord = Record<string, unknown>
 
-const memoryCache = new Map<string, DailyMenu>()
-
 export async function getDailyMenu(options: DailyMenuOptions = {}): Promise<DailyMenuResponse> {
   const config = options.config || emptyConfig()
   const now = options.now || new Date()
   const city = normalizeCity(options.city || '杭州')
   const todayInfo = buildTodayInfo(now, city)
-  const cacheKey = `${todayInfo.date}:${city}`
+  const snapshot = readDailyMenuSnapshot(config.dataDir, todayInfo.date, city)
 
-  if (!options.refresh && memoryCache.has(cacheKey)) {
-    return {
-      source: 'cache',
-      generatedAt: new Date().toISOString(),
-      ...memoryCache.get(cacheKey)!
-    }
+  if (!snapshot) {
+    throw createServiceError('daily_menu_not_ready', '今日菜单还没有生成完成', 404)
   }
 
+  return {
+    source: 'snapshot',
+    ...snapshot,
+    generatedAt: snapshot.generatedAt
+  }
+}
+
+export async function generateDailyMenu(options: DailyMenuOptions = {}): Promise<DailyMenuResponse> {
+  const config = options.config || emptyConfig()
+  const now = options.now || new Date()
+  const city = normalizeCity(options.city || '杭州')
+  const todayInfo = buildTodayInfo(now, city)
   const generateMenu = options.generateMenu || llm.generateMenuWithArk
   const generated = await generateMenu(todayInfo, config)
   const menu = sanitizeMenu(generated, todayInfo)
@@ -36,8 +43,6 @@ export async function getDailyMenu(options: DailyMenuOptions = {}): Promise<Dail
   if (!menu) {
     throw createServiceError('invalid_model_output', '大模型返回的菜谱结构不符合要求')
   }
-
-  memoryCache.set(cacheKey, menu)
 
   return {
     source: 'llm',
@@ -68,7 +73,9 @@ export function sanitizeMenu(input: unknown, todayInfo: TodayInfo): DailyMenu | 
           reason: asText(item.reason) || `${todayInfo.season}推荐：${asText(item.summary)}`,
           ingredientsText: asText(item.ingredientsText),
           cookTime: asText(item.cookTime),
-          difficulty: normalizeDifficulty(item.difficulty)
+          difficulty: normalizeDifficulty(item.difficulty),
+          imageUrl: asText(item.imageUrl) || undefined,
+          imagePrompt: asText(item.imagePrompt) || undefined
         }))
     }))
 
@@ -94,7 +101,7 @@ export function sanitizeMenu(input: unknown, todayInfo: TodayInfo): DailyMenu | 
 }
 
 export function clearMenuCache(): void {
-  memoryCache.clear()
+  return
 }
 
 export function createServiceError(code: string, message: string, statusCode = 502): ServiceError {
@@ -110,6 +117,13 @@ function emptyConfig(): AppConfig {
     arkModel: '',
     arkBaseUrl: 'https://ark.cn-beijing.volces.com/api/v3',
     arkTimeoutMs: 20000,
+    seedreamModel: '',
+    seedreamBaseUrl: 'https://ark.cn-beijing.volces.com/api/v3',
+    seedreamSize: '1024x1024',
+    seedreamTimeoutMs: 90000,
+    dataDir: 'data',
+    imageConcurrency: 2,
+    publicBaseUrl: '',
     corsOrigin: '*'
   }
 }

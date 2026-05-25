@@ -7,9 +7,10 @@ This is the backend API for the family cookbook mini program. It is written in T
 - Node.js 20+
 - Build command: `npm run build`
 - Start command: `node dist/index.js`
+- Daily generation command: `npm run generate:daily`
 - Local port: `PORT`, default `8787`
 
-Volcengine documents that Native Node.js supports Web applications on Node.js 20, and that only `/tmp` is writable in the runtime. This project therefore keeps the first version runtime dependency-free and uses in-memory daily caching. For persistent cache, add TOS, NAS, or a database later.
+Volcengine documents that Native Node.js supports Web applications on Node.js 20, and that only `/tmp` is writable in the runtime. This project therefore keeps the first version runtime dependency-free and uses local daily snapshots. For deployment, replace the local `data/` storage with TOS, NAS, or a database when you need persistence across instances.
 
 ## Local Run
 
@@ -20,6 +21,14 @@ PORT=8787 npm run dev
 ```
 
 Local startup automatically reads `.env` from the `cookbook-api` directory. Existing environment variables still take priority, which is useful in deployment.
+
+Seedream image generation reuses `ARK_API_KEY` for authentication. The `SEEDREAM_*` variables only configure the image model, endpoint, size, and timeout.
+
+Generate today's snapshot before reading the menu:
+
+```bash
+npm run generate:daily
+```
 
 Then test:
 
@@ -34,9 +43,9 @@ curl 'http://localhost:8787/api/daily-menu?city=%E6%9D%AD%E5%B7%9E'
 
 Returns service health.
 
-### `GET /api/daily-menu?city=杭州&refresh=1`
+### `GET /api/daily-menu?city=杭州`
 
-Returns today's recipe recommendation. `refresh=1` bypasses the warm-instance memory cache.
+Returns today's pre-generated recipe snapshot. The API no longer calls the LLM during user requests. If the daily job has not completed, it returns `daily_menu_not_ready`.
 
 Response shape:
 
@@ -60,7 +69,9 @@ Response shape:
           "reason": "春末初夏推荐：酸甜开胃，适合初夏晚餐。",
           "ingredientsText": "番茄、牛腩、土豆",
           "cookTime": "60分钟",
-          "difficulty": "中等"
+          "difficulty": "中等",
+          "imagePrompt": "自然光下的一盘番茄牛腩家常菜照片",
+          "imageUrl": "http://localhost:8787/assets/images/..."
         }
       ]
     }
@@ -80,18 +91,26 @@ Response shape:
    - `ARK_MODEL`
    - `ARK_BASE_URL`
    - `ARK_TIMEOUT_MS`
-7. Expose the function through API Gateway or the Web application access domain.
-8. Add that HTTPS domain to the WeChat mini program request legal domains.
+   - `SEEDREAM_MODEL`
+   - `SEEDREAM_BASE_URL`
+   - `SEEDREAM_SIZE`
+   - `SEEDREAM_TIMEOUT_MS`
+   - `DATA_DIR`
+   - `IMAGE_CONCURRENCY`
+   - `PUBLIC_BASE_URL`
+7. Configure a daily scheduled task to run `npm run generate:daily`.
+8. Expose the function through API Gateway or the Web application access domain.
+9. Add that HTTPS domain to the WeChat mini program request legal domains.
 
 ## LLM Behavior
 
-`/api/daily-menu` requires `ARK_API_KEY` and `ARK_MODEL`. The API calls Ark Chat Completions and asks for strict JSON. If the model call fails, times out, or returns invalid JSON / invalid structure, the API returns an error instead of fake menu data.
+`npm run generate:daily` requires `ARK_API_KEY`, `ARK_MODEL`, and `SEEDREAM_MODEL`. It calls Ark Chat Completions for menu text, calls Seedream for dish images, caches images by prompt/model/size, then writes a daily snapshot. If any model call fails, times out, or returns invalid output, the job fails instead of writing fake data.
 
 Typical error response:
 
 ```json
 {
-  "error": "invalid_model_output",
-  "message": "大模型返回的菜谱结构不符合要求"
+  "error": "daily_menu_not_ready",
+  "message": "今日菜单还没有生成完成"
 }
 ```

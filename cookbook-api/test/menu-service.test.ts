@@ -1,8 +1,9 @@
 import assert = require('node:assert/strict')
 import test = require('node:test')
 import { buildTodayInfo, getSolarTerm } from '../src/date'
-import { clearMenuCache, getDailyMenu, sanitizeMenu } from '../src/menu-service'
-import type { Category, TodayInfo } from '../src/types'
+import { generateDailyMenu, getDailyMenu, sanitizeMenu } from '../src/menu-service'
+import { writeDailyMenuSnapshot } from '../src/storage'
+import type { AppConfig, Category, TodayInfo } from '../src/types'
 
 test('buildTodayInfo formats fixed date for Hangzhou', () => {
   const info = buildTodayInfo(new Date(2026, 4, 24), '杭州')
@@ -18,61 +19,57 @@ test('getSolarTerm uses simple month/date bucket', () => {
   assert.equal(getSolarTerm(5, 24), '小满')
 })
 
-test('getDailyMenu fails when LLM config is missing', async () => {
-  clearMenuCache()
-
-  await assert.rejects(getDailyMenu({
+test('generateDailyMenu fails when LLM config is missing', async () => {
+  await assert.rejects(generateDailyMenu({
     now: new Date(2026, 4, 24),
     city: '杭州',
-    config: {
+    config: buildConfig({
       arkApiKey: '',
-      arkModel: '',
-      arkBaseUrl: 'https://ark.cn-beijing.volces.com/api/v3',
-      arkTimeoutMs: 1000,
-      corsOrigin: '*'
-    }
+      arkModel: ''
+    })
   }), {
     code: 'configuration_error'
   })
 })
 
-test('getDailyMenu returns LLM menu and then warm cache', async () => {
-  clearMenuCache()
-  const menu = await getDailyMenu({
+test('generateDailyMenu returns LLM menu', async () => {
+  const menu = await generateDailyMenu({
     now: new Date(2026, 4, 24),
     city: '杭州',
     generateMenu: async (todayInfo: TodayInfo) => buildValidMenu(todayInfo),
-    config: {
+    config: buildConfig({
       arkApiKey: 'test-key',
-      arkModel: 'test-model',
-      arkBaseUrl: 'https://ark.cn-beijing.volces.com/api/v3',
-      arkTimeoutMs: 1000,
-      corsOrigin: '*'
-    }
+      arkModel: 'test-model'
+    })
   })
 
   assert.equal(menu.source, 'llm')
   assert.equal(menu.categories.length, 3)
-
-  const second = await getDailyMenu({
-    now: new Date(2026, 4, 24),
-    city: '杭州',
-    config: {
-      arkApiKey: 'test-key',
-      arkModel: 'test-model',
-      arkBaseUrl: 'https://ark.cn-beijing.volces.com/api/v3',
-      arkTimeoutMs: 1000,
-      corsOrigin: '*'
-    }
-  })
-
-  assert.equal(second.source, 'cache')
 })
 
-test('getDailyMenu fails when LLM payload is incomplete', async () => {
-  clearMenuCache()
+test('getDailyMenu reads daily snapshot', async () => {
+  const todayInfo = buildTodayInfo(new Date(2026, 4, 24), '杭州')
+  const config = buildConfig({
+    dataDir: `/private/tmp/cookbook-api-test-${Date.now()}`
+  })
+  writeDailyMenuSnapshot(config.dataDir, {
+    ...buildValidMenu(todayInfo),
+    generatedAt: '2026-05-24T00:00:00.000Z'
+  })
 
-  await assert.rejects(getDailyMenu({
+  const menu = await getDailyMenu({
+    now: new Date(2026, 4, 24),
+    city: '杭州',
+    config
+  })
+
+  assert.equal(menu.source, 'snapshot')
+  assert.equal(menu.generatedAt, '2026-05-24T00:00:00.000Z')
+  assert.equal(menu.categories.length, 3)
+})
+
+test('generateDailyMenu fails when LLM payload is incomplete', async () => {
+  await assert.rejects(generateDailyMenu({
     now: new Date(2026, 4, 24),
     city: '杭州',
     generateMenu: async () => ({
@@ -80,13 +77,10 @@ test('getDailyMenu fails when LLM payload is incomplete', async () => {
         { key: 'meat', name: '主荤', items: [{ name: '一盘菜' }] }
       ]
     }),
-    config: {
+    config: buildConfig({
       arkApiKey: 'test-key',
-      arkModel: 'test-model',
-      arkBaseUrl: 'https://ark.cn-beijing.volces.com/api/v3',
-      arkTimeoutMs: 1000,
-      corsOrigin: '*'
-    }
+      arkModel: 'test-model'
+    })
   }), {
     code: 'invalid_model_output'
   })
@@ -102,6 +96,24 @@ test('sanitizeMenu rejects incomplete LLM payload', () => {
 
   assert.equal(result, null)
 })
+
+function buildConfig(overrides: Partial<AppConfig>): AppConfig {
+  return {
+    arkApiKey: 'test-key',
+    arkModel: 'test-model',
+    arkBaseUrl: 'https://ark.cn-beijing.volces.com/api/v3',
+    arkTimeoutMs: 1000,
+    seedreamModel: 'test-seedream-model',
+    seedreamBaseUrl: 'https://ark.cn-beijing.volces.com/api/v3',
+    seedreamSize: '1024x1024',
+    seedreamTimeoutMs: 1000,
+    dataDir: 'data',
+    imageConcurrency: 2,
+    publicBaseUrl: '',
+    corsOrigin: '*',
+    ...overrides
+  }
+}
 
 function buildValidMenu(todayInfo: TodayInfo): TodayInfo & { categories: Category[] } {
   return {

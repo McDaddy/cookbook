@@ -5,6 +5,7 @@ miniprogram_npm/
 # Build output
 dist/
 build/
+cookbook-api/data/
 
 # Logs
 *.log
